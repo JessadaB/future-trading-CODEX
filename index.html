@@ -72,6 +72,9 @@ button{cursor:pointer}
 .wl-item.sel::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--blue)}
 .wl-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
 .wl-sym{font-size:12px;font-weight:600;flex:1}
+.wl-cat-head{padding:.42rem .7rem .28rem;background:var(--bg);border-bottom:0.5px solid var(--border);
+  font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;position:sticky;top:0;z-index:1}
+.wl-cat-chip{font-size:8px;font-weight:700;color:var(--text3);text-transform:uppercase;margin-top:1px;letter-spacing:.03em}
 .wl-right{text-align:right}
 .wl-price{font-size:11px;font-weight:600;display:block}
 .wl-chg{font-size:10px}
@@ -224,6 +227,16 @@ button{cursor:pointer}
 .close-btn-r{border-color:rgba(239,83,80,.35);color:var(--red)}
 .ord-card{background:var(--bg3);border:0.5px solid var(--border);border-radius:6px;
   padding:.42rem .65rem;margin-bottom:.35rem;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hist-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:.45rem}
+.hist-stat{background:var(--bg3);border:0.5px solid var(--border);border-radius:5px;padding:.42rem .45rem;text-align:center}
+.hist-stat span{display:block;font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em}
+.hist-stat b{display:block;font-size:12px;margin-top:.1rem}
+.hist-card{background:var(--bg3);border:0.5px solid var(--border);border-radius:6px;padding:.5rem .65rem;margin-bottom:.35rem}
+.hist-card.win{border-left:2px solid var(--green)}.hist-card.loss{border-left:2px solid var(--red)}
+.hist-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.hist-sym{font-size:12px;font-weight:700}.hist-time{font-size:10px;color:var(--text2);margin-top:2px}
+.hist-id{font-size:9px;color:var(--text3);margin-top:3px}.hist-pnl{font-size:14px;font-weight:800;text-align:right}
+.hist-label{font-size:9px;color:var(--text3);text-align:right;text-transform:uppercase;letter-spacing:.04em;margin-top:2px}
 .no-data{text-align:center;padding:1rem;color:var(--text2);font-size:11px;line-height:1.6}
 
 /* Alarm / Auto */
@@ -508,6 +521,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
     <div id="ord-list"><div class="no-data">Loading...</div></div>
   </div>
 
+  <!-- HISTORY -->
+  <div class="rs">
+    <div class="rs-title">📜 Trade History <button onclick="loadHistory()">↻</button></div>
+    <div id="hist-list"><div class="no-data">Loading...</div></div>
+  </div>
+
   <!-- ALARM -->
   <div class="rs">
     <div class="rs-title">🔔 Signal Alarm</div>
@@ -584,182 +603,39 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
   </div>
 
   <!-- ══════════════════════════════════
-       📲 MULTI-CHANNEL ALERTS
+       DISCORD ALERTS ONLY
   ══════════════════════════════════ -->
   <div class="rs" id="notif-section">
-    <div class="rs-title">📲 Alert Notifications</div>
-
-    <!-- Channel tabs -->
-    <div style="display:flex;gap:0;border:0.5px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:.55rem">
-      <button class="sb on" id="ntab-line" onclick="switchNotifTab('line',this)" style="font-size:11px;padding:.35rem 0">
-        🟢 LINE
-      </button>
-      <button class="sb" id="ntab-tg" onclick="switchNotifTab('tg',this)" style="font-size:11px;padding:.35rem 0">
-        ✈️ Telegram
-      </button>
-      <button class="sb" id="ntab-wa" onclick="switchNotifTab('wa',this)" style="font-size:11px;padding:.35rem 0">
-        💬 WhatsApp
-      </button>
+    <div class="rs-title">Discord Alerts</div>
+    <div style="background:rgba(88,101,242,.08);border:0.5px solid rgba(88,101,242,.28);border-radius:6px;padding:.5rem .65rem;margin-bottom:.5rem;border-left:2px solid #5865F2">
+      <div style="font-size:9px;font-weight:700;color:#8EA1FF;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.35rem">Discord Webhook</div>
+      <div style="font-size:10px;color:var(--text2);line-height:1.85">
+        URL จะโหลดจาก <b style="color:var(--text)">URLBot.txt</b> ในโฟลเดอร์เดียวกับ index.html อัตโนมัติ<br>
+        Alert query จะกวาดทุกเหรียญทุก category/chain ใน watchlist ไม่ผูกกับเหรียญบนกราฟ
+      </div>
     </div>
-
-    <!-- ─── LINE MESSAGING API ─── -->
-    <div id="np-line">
-      <div style="background:rgba(0,185,0,.07);border:0.5px solid rgba(0,185,0,.25);border-radius:6px;padding:.5rem .65rem;margin-bottom:.5rem;border-left:2px solid #00B900">
-        <div style="font-size:9px;font-weight:700;color:#00B900;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.3rem">LINE Messaging API — Replaces LINE Notify (shut down Mar 2025)</div>
-        <div style="font-size:10px;color:var(--text2);line-height:1.9">
-          <b style="color:var(--text)">Step 1 — Create Bot (3 min):</b><br>
-          1️⃣ Go to <b style="color:var(--yellow)">developers.line.biz/console</b><br>
-          2️⃣ Create Provider → Create Channel → <b style="color:var(--text)">Messaging API</b><br>
-          3️⃣ Messaging API tab → <b style="color:var(--text)">Issue Channel Access Token</b> (copy it)<br>
-          4️⃣ Basic settings → copy your <b style="color:var(--text)">User ID</b> (starts with U)<br>
-          5️⃣ Add your bot as a LINE friend (scan QR in channel settings)<br><br>
-          <b style="color:var(--text)">Step 2 — CORS Proxy (free Cloudflare Worker):</b><br>
-          <span id="cf-instructions" style="display:none">
-            1️⃣ Go to <b style="color:var(--yellow)">cloudflare.com</b> → Sign up free → Workers &amp; Pages → Create<br>
-            2️⃣ Paste this worker code → Deploy:<br>
-            <div style="background:var(--bg5);border-radius:4px;padding:.4rem .55rem;margin:.25rem 0;font-family:monospace;font-size:9px;color:var(--yellow);line-height:1.7;user-select:all">
-              addEventListener('fetch',e=>e.respondWith(handle(e.request)));<br>
-              async function handle(req){<br>
-              &nbsp;if(req.method==='OPTIONS')return new Response(null,{headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Content-Type'}});<br>
-              &nbsp;const{token,userId,msg}=await req.json();<br>
-              &nbsp;const r=await fetch('https://api.line.me/v2/bot/message/push',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({to:userId,messages:[{type:'text',text:msg}]})});<br>
-              &nbsp;return new Response(JSON.stringify({ok:r.ok}),{headers:{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'}});<br>
-              }
-            </div>
-            3️⃣ Copy your Worker URL (e.g. <code style="color:var(--blue);font-size:9px">your-name.workers.dev</code>)<br>
-            4️⃣ Paste it in the "Worker URL" field below
-          </span>
-          <button onclick="document.getElementById('cf-instructions').style.display=document.getElementById('cf-instructions').style.display==='none'?'':'none';this.textContent=this.textContent==='▼ Show Cloudflare setup'?'▲ Hide':'▼ Show Cloudflare setup'" style="font-size:9px;background:rgba(255,167,38,.1);border:0.5px solid rgba(255,167,38,.3);color:var(--amber);border-radius:4px;padding:2px 7px;cursor:pointer;margin-top:.2rem">▼ Show Cloudflare setup</button>
-        </div>
-      </div>
-
-      <div class="frow">
-        <label class="lbl">Channel Access Token</label>
-        <input class="inp" id="line-token" type="password" placeholder="Paste your Channel Access Token..." oninput="saveNotifCfg()"/>
-      </div>
-      <div class="frow">
-        <label class="lbl">Your LINE User ID <span style="color:var(--text3)">(starts with U...)</span></label>
-        <input class="inp" id="line-userid" type="text" placeholder="Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" oninput="saveNotifCfg()"/>
-      </div>
-      <div class="frow">
-        <label class="lbl">Cloudflare Worker URL <span style="color:var(--text3)">(optional but recommended for CORS)</span></label>
-        <input class="inp" id="line-worker" type="text" placeholder="https://your-worker.workers.dev" oninput="saveNotifCfg()"/>
-      </div>
-
-      <div class="alarm-row">
-        <span class="alarm-lbl">LINE Alerts ON</span>
-        <label class="toggle"><input type="checkbox" id="line-toggle" onchange="toggleNotifCh('line',this.checked)"/><span class="tsl"></span></label>
-      </div>
-      <div style="display:flex;gap:.35rem;margin-top:.4rem">
-        <button class="mini-btn" style="flex:1" onclick="testNotifCh('line')">📤 Send Test to LINE</button>
-        <button class="mini-btn" onclick="getLineUserId()">🔍 Get User ID</button>
-      </div>
-      <div class="astatus" id="line-status" style="margin-top:.4rem">LINE: OFF</div>
+    <div class="frow">
+      <label class="lbl">Discord Webhook URL</label>
+      <input class="inp" id="dc-webhook" type="password" placeholder="Loading URLBot.txt..." oninput="saveNotifCfg()"/>
     </div>
-
-    <!-- ─── TELEGRAM ─── -->
-    <div id="np-tg" style="display:none">
-      <div style="background:rgba(0,136,204,.08);border:0.5px solid rgba(0,136,204,.25);border-radius:6px;padding:.5rem .65rem;margin-bottom:.5rem;border-left:2px solid #0088CC">
-        <div style="font-size:9px;font-weight:700;color:#0088CC;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.35rem">
-          Setup — Free, Works everywhere
-        </div>
-        <div style="font-size:10px;color:var(--text2);line-height:1.85">
-          1️⃣ Open Telegram → message <b style="color:var(--text)">@BotFather</b><br>
-          2️⃣ Send <code style="background:var(--bg5);padding:1px 5px;border-radius:3px;color:var(--yellow)">/newbot</code> → follow steps → copy <b style="color:var(--text)">Bot Token</b><br>
-          3️⃣ Message your bot once (any text)<br>
-          4️⃣ Open: <code style="background:var(--bg5);padding:1px 5px;border-radius:3px;color:var(--yellow);font-size:9px">api.telegram.org/bot{TOKEN}/getUpdates</code><br>
-          5️⃣ Copy your <b style="color:var(--text)">chat.id</b> number from the response
-        </div>
-      </div>
-      <div class="g2">
-        <div class="frow">
-          <label class="lbl">Bot Token</label>
-          <input class="inp" id="tg-token" type="password" placeholder="123456:ABC-DEF..." oninput="saveNotifCfg()"/>
-        </div>
-        <div class="frow">
-          <label class="lbl">Chat ID</label>
-          <input class="inp" id="tg-chatid" type="text" placeholder="e.g. 987654321" oninput="saveNotifCfg()"/>
-        </div>
-      </div>
-      <div class="alarm-row">
-        <span class="alarm-lbl">Telegram Alerts ON</span>
-        <label class="toggle"><input type="checkbox" id="tg-toggle" onchange="toggleNotifCh('tg',this.checked)"/><span class="tsl"></span></label>
-      </div>
-      <div style="display:flex;gap:.35rem;margin-top:.4rem">
-        <button class="mini-btn" style="flex:1" onclick="testNotifCh('tg')">📤 Send Test to Telegram</button>
-      </div>
-      <div class="astatus" id="tg-status" style="margin-top:.4rem">Telegram: OFF</div>
+    <div class="frow">
+      <label class="lbl">Bot Name</label>
+      <input class="inp" id="dc-name" type="text" value="Binance Futures Alert" oninput="saveNotifCfg()"/>
     </div>
-
-    <!-- ─── WHATSAPP (Meta Cloud API) ─── -->
-    <div id="np-wa" style="display:none">
-      <div style="background:rgba(37,211,102,.07);border:0.5px solid rgba(37,211,102,.2);border-radius:6px;padding:.5rem .65rem;margin-bottom:.5rem;border-left:2px solid #25D166">
-        <div style="font-size:9px;font-weight:700;color:#25D166;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.35rem">
-          Setup via Meta WhatsApp Cloud API
-        </div>
-        <div style="font-size:10px;color:var(--text2);line-height:1.85">
-          1️⃣ Go to <b style="color:var(--yellow)">developers.facebook.com</b> → Create App → WhatsApp<br>
-          2️⃣ WhatsApp → API Setup → copy <b style="color:var(--text)">Phone Number ID</b> and temporary/permanent access token<br>
-          3️⃣ Add your receiving number as a test recipient, or use an approved business number<br>
-          4️⃣ Use a message template for alerts outside the 24h customer-service window<br><br>
-          <b style="color:var(--text)">Cloudflare Worker endpoint:</b><br>
-          <span id="wa-cloud-instructions" style="display:none">
-            <div style="background:var(--bg5);border-radius:4px;padding:.4rem .55rem;margin:.25rem 0;font-family:monospace;font-size:9px;color:var(--yellow);line-height:1.7;user-select:all">
-              addEventListener('fetch',e=>e.respondWith(handle(e.request)));<br>
-              async function handle(req){<br>
-              &nbsp;if(req.method==='OPTIONS')return new Response(null,{headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Content-Type'}});<br>
-              &nbsp;const{token,version='v23.0',phoneNumberId,to,msg}=await req.json();<br>
-              &nbsp;const r=await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`,{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to,type:'text',text:{preview_url:false,body:msg}})});<br>
-              &nbsp;return new Response(await r.text(),{status:r.status,headers:{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'}});<br>
-              }
-            </div>
-          </span>
-          <button onclick="document.getElementById('wa-cloud-instructions').style.display=document.getElementById('wa-cloud-instructions').style.display==='none'?'':'none';this.textContent=this.textContent==='▼ Show Worker code'?'▲ Hide':'▼ Show Worker code'" style="font-size:9px;background:rgba(37,211,102,.1);border:0.5px solid rgba(37,211,102,.3);color:#25D166;border-radius:4px;padding:2px 7px;cursor:pointer;margin-top:.2rem">▼ Show Worker code</button>
-        </div>
-      </div>
-      <div class="frow">
-        <label class="lbl">Recipient WhatsApp Number <span style="color:var(--text3)">(country code, digits only)</span></label>
-        <input class="inp" id="wa-phone" type="tel" placeholder="66812345678" oninput="saveNotifCfg()"/>
-      </div>
-      <div class="frow">
-        <label class="lbl">Phone Number ID</label>
-        <input class="inp" id="wa-phoneid" type="text" placeholder="e.g. 123456789012345" oninput="saveNotifCfg()"/>
-      </div>
-      <div class="frow">
-        <label class="lbl">Graph API Version</label>
-        <input class="inp" id="wa-version" type="text" value="v23.0" placeholder="v23.0" oninput="saveNotifCfg()"/>
-      </div>
-      <div class="frow">
-        <label class="lbl">WhatsApp Cloud API Token</label>
-        <input class="inp" id="wa-token" type="password" placeholder="EAAG..." oninput="saveNotifCfg()"/>
-      </div>
-      <div class="frow">
-        <label class="lbl">Cloudflare Worker URL</label>
-        <input class="inp" id="wa-worker" type="text" placeholder="https://your-wa-worker.workers.dev" oninput="saveNotifCfg()"/>
-      </div>
-      <div class="alarm-row">
-        <span class="alarm-lbl">WhatsApp Alerts ON</span>
-        <label class="toggle"><input type="checkbox" id="wa-toggle" onchange="toggleNotifCh('wa',this.checked)"/><span class="tsl"></span></label>
-      </div>
-      <div style="display:flex;gap:.35rem;margin-top:.4rem">
-        <button class="mini-btn" style="flex:1" onclick="testNotifCh('wa')">📤 Send Test to WhatsApp</button>
-      </div>
-      <div class="astatus" id="wa-status" style="margin-top:.4rem">WhatsApp: OFF</div>
+    <div class="alarm-row">
+      <span class="alarm-lbl">Discord Alerts ON</span>
+      <label class="toggle"><input type="checkbox" id="dc-toggle" checked onchange="toggleNotifCh('dc',this.checked)"/><span class="tsl"></span></label>
     </div>
-
-    <!-- Shared settings (all channels) -->
+    <div style="display:flex;gap:.35rem;margin-top:.4rem">
+      <button class="mini-btn" style="flex:1" onclick="testNotifCh('dc')">Send Test to Discord</button>
+      <button class="mini-btn" style="flex:1" onclick="scanAlertMarket(true)">Scan Now</button>
+    </div>
+    <div class="astatus al" id="dc-status" style="margin-top:.4rem">Discord: ON</div>
     <div style="border-top:0.5px solid var(--border);margin-top:.55rem;padding-top:.5rem">
-      <div style="font-size:9px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.35rem">Send alerts for</div>
-      <div style="display:flex;flex-wrap:wrap;gap:.5rem">
-        <label style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text2);cursor:pointer">
-          <input type="checkbox" id="na-main" checked onchange="saveNotifCfg()"/> Main signal
-        </label>
-        <label style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text2);cursor:pointer">
-          <input type="checkbox" id="na-15m" checked onchange="saveNotifCfg()"/> 15m monitor
-        </label>
-        <label style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text2);cursor:pointer">
-          <input type="checkbox" id="na-auto" onchange="saveNotifCfg()"/> Auto trade
-        </label>
+      <div style="font-size:9px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.35rem">Query alert</div>
+      <div class="alarm-row">
+        <span class="alarm-lbl">Scan all coins / chains</span>
+        <label class="toggle"><input type="checkbox" id="qa-toggle" checked onchange="toggleAlertScan(this.checked)"/><span class="tsl"></span></label>
       </div>
       <div style="display:flex;align-items:center;gap:.5rem;margin-top:.4rem">
         <span style="font-size:10px;color:var(--text2);white-space:nowrap">Min score</span>
@@ -767,6 +643,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
         <b id="na-tv" style="font-size:11px;font-weight:700;color:var(--blue);min-width:20px">14</b>
         <span style="font-size:10px;color:var(--text3)">/ 20</span>
       </div>
+      <div class="astatus" id="qa-status" style="margin-top:.45rem">Alert scanner: ready</div>
     </div>
   </div>
 
@@ -819,29 +696,77 @@ const COINS=[
   {sym:'BTCUSDT',  id:'btcusdt',       label:'BTC',   color:'#F7931A', prec:3, cat:'core'},
   {sym:'ETHUSDT',  id:'ethusdt',       label:'ETH',   color:'#627EEA', prec:3, cat:'core'},
   {sym:'SOLUSDT',  id:'solusdt',       label:'SOL',   color:'#9945FF', prec:2, cat:'core'},
+  {sym:'BNBUSDT',  id:'bnbusdt',       label:'BNB',   color:'#F3BA2F', prec:2, cat:'core'},
+  {sym:'XRPUSDT',  id:'xrpusdt',       label:'XRP',   color:'#8FA2B7', prec:1, cat:'core'},
+  {sym:'ADAUSDT',  id:'adausdt',       label:'ADA',   color:'#2A6DFF', prec:0, cat:'core'},
   /* ── Different L1s ── */
+  {sym:'AVAXUSDT', id:'avaxusdt',      label:'AVAX',  color:'#E84142', prec:0, cat:'l1'},
   {sym:'SUIUSDT',  id:'suiusdt',       label:'SUI',   color:'#4CA3FF', prec:3, cat:'l1'},
   {sym:'APTUSDT',  id:'aptusdt',       label:'APT',   color:'#2B9461', prec:2, cat:'l1'},
   {sym:'TONUSDT',  id:'tonusdt',       label:'TON',   color:'#0088CC', prec:3, cat:'l1'},
   {sym:'NEARUSDT', id:'nearusdt',      label:'NEAR',  color:'#00D179', prec:3, cat:'l1'},
   {sym:'INJUSDT',  id:'injusdt',       label:'INJ',   color:'#00A3FF', prec:2, cat:'l1'},
   {sym:'SEIUSDT',  id:'seiusdt',       label:'SEI',   color:'#9B2FFF', prec:3, cat:'l1'},
+  {sym:'DOTUSDT',  id:'dotusdt',       label:'DOT',   color:'#E6007A', prec:1, cat:'l1'},
+  {sym:'ATOMUSDT', id:'atomusdt',      label:'ATOM',  color:'#6F4DFF', prec:2, cat:'l1'},
+  {sym:'ICPUSDT',  id:'icpusdt',       label:'ICP',   color:'#F15A24', prec:0, cat:'l1'},
+  /* ── ETH L2 / Scaling ── */
+  {sym:'ARBUSDT',  id:'arbusdt',       label:'ARB',   color:'#28A0F0', prec:1, cat:'l2'},
+  {sym:'OPUSDT',   id:'opusdt',        label:'OP',    color:'#FF0420', prec:1, cat:'l2'},
+  {sym:'STRKUSDT', id:'strkusdt',      label:'STRK',  color:'#7C3AED', prec:1, cat:'l2'},
+  {sym:'MANTAUSDT',id:'mantausdt',     label:'MANTA', color:'#00B7C2', prec:1, cat:'l2'},
+  {sym:'POLUSDT',  id:'polusdt',       label:'POL',   color:'#8247E5', prec:0, cat:'l2'},
   /* ── Meme & High Volatility ── */
+  {sym:'DOGEUSDT', id:'dogeusdt',      label:'DOGE',  color:'#C2A633', prec:0, cat:'meme'},
   {sym:'1000PEPEUSDT',id:'1000pepeusdt',label:'PEPE', color:'#4CAF50', prec:0, cat:'meme'},
   {sym:'WIFUSDT',  id:'wifusdt',       label:'WIF',   color:'#FF6B35', prec:3, cat:'meme'},
   {sym:'1000BONKUSDT',id:'1000bonkusdt',label:'BONK', color:'#FF8C00', prec:0, cat:'meme'},
   {sym:'POPCATUSDT',id:'popcatusdt',   label:'POPCAT',color:'#FF69B4', prec:3, cat:'meme'},
   {sym:'TRUMPUSDT', id:'trumpusdt',    label:'TRUMP', color:'#E8352E', prec:2, cat:'meme'},
+  {sym:'1000SHIBUSDT',id:'1000shibusdt',label:'SHIB', color:'#F05A28', prec:0, cat:'meme'},
+  {sym:'1000FLOKIUSDT',id:'1000flokiusdt',label:'FLOKI',color:'#F2A900', prec:0, cat:'meme'},
+  {sym:'BOMEUSDT', id:'bomeusdt',      label:'BOME',  color:'#D7FF2F', prec:0, cat:'meme'},
+  {sym:'NOTUSDT',  id:'notusdt',       label:'NOT',   color:'#F8D33A', prec:0, cat:'meme'},
   /* ── DeFi / AI ── */
+  {sym:'LINKUSDT', id:'linkusdt',      label:'LINK',  color:'#2A5ADA', prec:2, cat:'defi'},
+  {sym:'UNIUSDT',  id:'uniusdt',       label:'UNI',   color:'#FF007A', prec:0, cat:'defi'},
+  {sym:'AAVEUSDT', id:'aaveusdt',      label:'AAVE',  color:'#B6509E', prec:1, cat:'defi'},
+  {sym:'ONDOUSDT', id:'ondousdt',      label:'ONDO',  color:'#D9E7FF', prec:1, cat:'defi'},
+  {sym:'ENAUSDT',  id:'enausdt',       label:'ENA',   color:'#E6E6E6', prec:0, cat:'defi'},
+  {sym:'PENDLEUSDT',id:'pendleusdt',   label:'PENDLE',color:'#1DA1F2', prec:0, cat:'defi'},
+  {sym:'RUNEUSDT', id:'runeusdt',      label:'RUNE',  color:'#00CC99', prec:0, cat:'defi'},
   {sym:'FETUSDT',  id:'fetusdt',       label:'FET',   color:'#1C84C7', prec:3, cat:'defi'},
   {sym:'RENDERUSDT',id:'renderusdt',   label:'RNDR',  color:'#E50C12', prec:2, cat:'defi'},
   {sym:'JUPUSDT',  id:'jupusdt',       label:'JUP',   color:'#7E4CDB', prec:3, cat:'defi'},
+  {sym:'WLDUSDT',  id:'wldusdt',       label:'WLD',   color:'#FFFFFF', prec:0, cat:'ai'},
+  {sym:'TAOUSDT',  id:'taousdt',       label:'TAO',   color:'#111111', prec:3, cat:'ai'},
+  {sym:'TIAUSDT',  id:'tiausdt',       label:'TIA',   color:'#7B61FF', prec:0, cat:'modular'},
+  {sym:'PYTHUSDT', id:'pythusdt',      label:'PYTH',  color:'#8C52FF', prec:0, cat:'oracle'},
+  /* ── BTC Beta / Majors ── */
+  {sym:'LTCUSDT',  id:'ltcusdt',       label:'LTC',   color:'#B8B8B8', prec:3, cat:'major'},
+  {sym:'BCHUSDT',  id:'bchusdt',       label:'BCH',   color:'#8DC351', prec:3, cat:'major'},
+  {sym:'ORDIUSDT', id:'ordiusdt',      label:'ORDI',  color:'#FFB000', prec:1, cat:'major'},
+  {sym:'ETCUSDT',  id:'etcusdt',       label:'ETC',   color:'#328332', prec:2, cat:'major'},
+  {sym:'FILUSDT',  id:'filusdt',       label:'FIL',   color:'#0090FF', prec:1, cat:'major'},
   /* ── Gold-linked (trades on Binance) ── */
   {sym:'PAXGUSDT', id:'paxgusdt',      label:'PAXG',  color:'#C8A44B', prec:5, cat:'gold'},
 ];
-const MIN_N={BTCUSDT:5,ETHUSDT:5,SOLUSDT:5,BNBUSDT:5,SUIUSDT:5,APTUSDT:5,TONUSDT:5,NEARUSDT:5,INJUSDT:5,SEIUSDT:5,'1000PEPEUSDT':5,WIFUSDT:5,'1000BONKUSDT':5,POPCATUSDT:5,TRUMPUSDT:5,FETUSDT:5,RENDERUSDT:5,JUPUSDT:5,PAXGUSDT:5};
-const MIN_Q={BTCUSDT:0.001,ETHUSDT:0.001,SOLUSDT:0.1,SUIUSDT:1,APTUSDT:0.1,TONUSDT:0.1,NEARUSDT:0.1,INJUSDT:0.1,SEIUSDT:1,'1000PEPEUSDT':1,WIFUSDT:0.1,'1000BONKUSDT':1,POPCATUSDT:0.1,TRUMPUSDT:0.1,FETUSDT:1,RENDERUSDT:0.1,JUPUSDT:1,PAXGUSDT:0.0001};
-const PDP={BTCUSDT:1,ETHUSDT:2,SOLUSDT:2,SUIUSDT:4,APTUSDT:3,TONUSDT:3,NEARUSDT:3,INJUSDT:2,SEIUSDT:4,'1000PEPEUSDT':7,WIFUSDT:4,'1000BONKUSDT':7,POPCATUSDT:4,TRUMPUSDT:3,FETUSDT:3,RENDERUSDT:2,JUPUSDT:3,PAXGUSDT:2};
+const MIN_N={BTCUSDT:5,ETHUSDT:5,SOLUSDT:5,BNBUSDT:5,XRPUSDT:5,ADAUSDT:5,AVAXUSDT:5,SUIUSDT:5,APTUSDT:5,TONUSDT:5,NEARUSDT:5,INJUSDT:5,SEIUSDT:5,DOTUSDT:5,ATOMUSDT:5,ICPUSDT:5,ARBUSDT:5,OPUSDT:5,STRKUSDT:5,MANTAUSDT:5,POLUSDT:5,DOGEUSDT:5,'1000PEPEUSDT':5,WIFUSDT:5,'1000BONKUSDT':5,POPCATUSDT:5,TRUMPUSDT:5,'1000SHIBUSDT':5,'1000FLOKIUSDT':5,BOMEUSDT:5,NOTUSDT:5,LINKUSDT:20,UNIUSDT:5,AAVEUSDT:5,ONDOUSDT:5,ENAUSDT:5,PENDLEUSDT:5,RUNEUSDT:5,FETUSDT:5,RENDERUSDT:5,JUPUSDT:5,WLDUSDT:5,TAOUSDT:5,TIAUSDT:5,PYTHUSDT:5,LTCUSDT:20,BCHUSDT:20,ORDIUSDT:5,ETCUSDT:20,FILUSDT:5,PAXGUSDT:5};
+const MIN_Q={BTCUSDT:0.001,ETHUSDT:0.001,SOLUSDT:0.1,BNBUSDT:0.01,XRPUSDT:0.1,ADAUSDT:1,AVAXUSDT:1,SUIUSDT:1,APTUSDT:0.1,TONUSDT:0.1,NEARUSDT:0.1,INJUSDT:0.1,SEIUSDT:1,DOTUSDT:0.1,ATOMUSDT:0.01,ICPUSDT:1,ARBUSDT:0.1,OPUSDT:0.1,STRKUSDT:0.1,MANTAUSDT:0.1,POLUSDT:1,DOGEUSDT:1,'1000PEPEUSDT':1,WIFUSDT:0.1,'1000BONKUSDT':1,POPCATUSDT:0.1,TRUMPUSDT:0.1,'1000SHIBUSDT':1,'1000FLOKIUSDT':1,BOMEUSDT:1,NOTUSDT:1,LINKUSDT:0.01,UNIUSDT:1,AAVEUSDT:0.1,ONDOUSDT:0.1,ENAUSDT:1,PENDLEUSDT:1,RUNEUSDT:1,FETUSDT:1,RENDERUSDT:0.1,JUPUSDT:1,WLDUSDT:1,TAOUSDT:0.001,TIAUSDT:1,PYTHUSDT:1,LTCUSDT:0.001,BCHUSDT:0.001,ORDIUSDT:0.1,ETCUSDT:0.01,FILUSDT:0.1,PAXGUSDT:0.0001};
+const PDP={BTCUSDT:1,ETHUSDT:2,SOLUSDT:2,BNBUSDT:2,XRPUSDT:4,ADAUSDT:4,DOGEUSDT:5,AVAXUSDT:3,SUIUSDT:4,APTUSDT:3,TONUSDT:3,NEARUSDT:3,INJUSDT:2,SEIUSDT:4,DOTUSDT:3,ATOMUSDT:3,ICPUSDT:3,ARBUSDT:4,OPUSDT:4,STRKUSDT:5,MANTAUSDT:5,POLUSDT:5,'1000PEPEUSDT':7,WIFUSDT:4,'1000BONKUSDT':7,POPCATUSDT:4,TRUMPUSDT:3,'1000SHIBUSDT':6,'1000FLOKIUSDT':5,BOMEUSDT:7,NOTUSDT:7,LINKUSDT:3,UNIUSDT:3,AAVEUSDT:2,ONDOUSDT:4,ENAUSDT:5,PENDLEUSDT:4,RUNEUSDT:4,FETUSDT:3,RENDERUSDT:2,JUPUSDT:3,WLDUSDT:4,TAOUSDT:2,TIAUSDT:4,PYTHUSDT:5,LTCUSDT:2,BCHUSDT:2,ORDIUSDT:3,ETCUSDT:3,FILUSDT:3,PAXGUSDT:2};
+const CAT_META={
+  core:['Core / Majors','BTC ETH SOL BNB XRP ADA'],
+  l1:['L1 Chain','AVAX SUI APT TON NEAR INJ SEI DOT ATOM ICP'],
+  l2:['L2 / Scaling','ARB OP STRK MANTA POL'],
+  meme:['Meme / High Vol','DOGE PEPE WIF BONK POPCAT TRUMP SHIB FLOKI BOME NOT'],
+  defi:['DeFi / RWA / Infra','LINK UNI AAVE ONDO ENA PENDLE RUNE FET RNDR JUP'],
+  ai:['AI','WLD TAO'],
+  modular:['Modular','TIA'],
+  oracle:['Oracle','PYTH'],
+  major:['BTC Beta / Legacy','LTC BCH ORDI ETC FIL'],
+  gold:['Gold-linked','PAXG']
+};
+const CAT_ORDER=['core','l1','l2','meme','defi','ai','modular','oracle','major','gold'];
 const coinMap={};COINS.forEach(c=>coinMap[c.id]=c);
 const symFilters={};
 
@@ -849,14 +774,14 @@ let S={
   apiKey:'',secretKey:'',openaiKey:'',anthroKey:'',testnet:false,
   hedgeMode:false,
   coin:COINS[0],price:0,prevPrice:0,candles:[],tf:'5m',
-  dir:'BUY',ot:'MARKET',lev:10,pos:[],orders:[]
+  dir:'BUY',ot:'MARKET',lev:10,pos:[],orders:[],history:[]
 };
 let ws1=null,ws2=null,wsR=0;
 const tData={};
 let lastSig=null,lastSigDir='LONG',predOv=null;
 let audioCTX=null,autoTimer=null;
 let alarmCfg={enabled:false,sound:true,browser:false,threshold:14,lastType:null,lastTime:0};
-let autoCfg={enabled:false,amount:3,threshold:14,slPct:1,cooldown:60,lastTime:0,lastType:null};
+let autoCfg={enabled:false,amount:3,threshold:14,slPct:1,cooldown:60,lastTime:0,lastType:null,lastSymbol:null,lastScan:0,scanning:false,scanMsg:''};
 const sigLog=[];
 
 /* ════════════════════════════════
@@ -887,16 +812,19 @@ function toast(msg,type='ok'){
   el.textContent=msg;el.className='toast show '+(type==='err'?'err':'ok');
   clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('show'),3500);
 }
+function timeFmt(ms){
+  if(!ms)return'—';
+  return new Date(+ms).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+}
 
 /* ════════════════════════════════
    ALERT NOTIFICATIONS
 ════════════════════════════════ */
 let notifCfg={
-  line:{on:false,token:'',userId:'',worker:''},
-  tg:{on:false,token:'',chatId:''},
-  wa:{on:false,phone:'',phoneNumberId:'',version:'v23.0',token:'',worker:''},
-  sendMain:true,send15m:true,sendAuto:false,minScore:14
+  dc:{on:true,webhook:'',name:'Binance Futures Alert'},
+  scanAll:true,sendMain:true,send15m:true,sendAuto:true,minScore:14
 };
+let alertScan={enabled:true,timer:null,scanning:false,lastScan:0,lastSent:{}};
 function notifVal(id){const el=document.getElementById(id);return el?el.value.trim():'';}
 function notifChecked(id){const el=document.getElementById(id);return !!(el&&el.checked);}
 function setNotifStatus(ch,msg,ok=false){
@@ -904,33 +832,24 @@ function setNotifStatus(ch,msg,ok=false){
   el.textContent=msg;el.className='astatus '+(ok?'al':'');
 }
 function saveNotifCfg(){
-  notifCfg.line.token=notifVal('line-token');
-  notifCfg.line.userId=notifVal('line-userid');
-  notifCfg.line.worker=notifVal('line-worker').replace(/\/+$/,'');
-  notifCfg.tg.token=notifVal('tg-token');
-  notifCfg.tg.chatId=notifVal('tg-chatid');
-  notifCfg.wa.phone=notifVal('wa-phone').replace(/\D/g,'');
-  notifCfg.wa.phoneNumberId=notifVal('wa-phoneid');
-  notifCfg.wa.version=notifVal('wa-version')||'v23.0';
-  notifCfg.wa.token=notifVal('wa-token');
-  notifCfg.wa.worker=notifVal('wa-worker').replace(/\/+$/,'');
-  notifCfg.sendMain=notifChecked('na-main');
-  notifCfg.send15m=notifChecked('na-15m');
-  notifCfg.sendAuto=notifChecked('na-auto');
+  notifCfg.dc.webhook=notifVal('dc-webhook');
+  notifCfg.dc.name=notifVal('dc-name')||'Binance Futures Alert';
+  notifCfg.dc.on=notifChecked('dc-toggle');
+  notifCfg.scanAll=notifChecked('qa-toggle');
+  notifCfg.sendMain=true;notifCfg.send15m=true;notifCfg.sendAuto=true;
   localStorage.setItem('bn_notif',JSON.stringify(notifCfg));
   updateNotifStatuses();
 }
 function loadNotifCfg(){
   try{notifCfg={...notifCfg,...JSON.parse(localStorage.getItem('bn_notif')||'{}')};}catch(e){}
+  notifCfg.sendMain=true;notifCfg.send15m=true;notifCfg.sendAuto=true;
+  if(typeof notifCfg.scanAll==='undefined')notifCfg.scanAll=true;
   const pairs=[
-    ['line-token',notifCfg.line.token],['line-userid',notifCfg.line.userId],['line-worker',notifCfg.line.worker],
-    ['tg-token',notifCfg.tg.token],['tg-chatid',notifCfg.tg.chatId],
-    ['wa-phone',notifCfg.wa.phone],['wa-phoneid',notifCfg.wa.phoneNumberId],['wa-version',notifCfg.wa.version||'v23.0'],['wa-token',notifCfg.wa.token],['wa-worker',notifCfg.wa.worker]
+    ['dc-webhook',notifCfg.dc.webhook],['dc-name',notifCfg.dc.name||'Binance Futures Alert']
   ];
   pairs.forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v||'';});
   const checks=[
-    ['line-toggle',notifCfg.line.on],['tg-toggle',notifCfg.tg.on],['wa-toggle',notifCfg.wa.on],
-    ['na-main',notifCfg.sendMain],['na-15m',notifCfg.send15m],['na-auto',notifCfg.sendAuto]
+    ['dc-toggle',notifCfg.dc.on!==false],['qa-toggle',notifCfg.scanAll!==false]
   ];
   checks.forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.checked=!!v;});
   const th=document.getElementById('na-thresh'),tv=document.getElementById('na-tv');
@@ -938,12 +857,10 @@ function loadNotifCfg(){
   updateNotifStatuses();
 }
 function updateNotifStatuses(){
-  setNotifStatus('line',notifCfg.line.on?'LINE: ON':'LINE: OFF',notifCfg.line.on);
-  setNotifStatus('tg',notifCfg.tg.on?'Telegram: ON':'Telegram: OFF',notifCfg.tg.on);
-  setNotifStatus('wa',notifCfg.wa.on?'WhatsApp: ON':'WhatsApp: OFF',notifCfg.wa.on);
+  setNotifStatus('dc',notifCfg.dc.on!==false?'Discord: ON':'Discord: OFF',notifCfg.dc.on!==false);
 }
 function switchNotifTab(ch,btn){
-  ['line','tg','wa'].forEach(k=>{
+  ['dc'].forEach(k=>{
     const p=document.getElementById('np-'+k),b=document.getElementById('ntab-'+k);
     if(p)p.style.display=k===ch?'':'none';if(b)b.classList.toggle('on',k===ch);
   });
@@ -957,45 +874,55 @@ function toggleNotifCh(ch,on){
 }
 function buildAlertMsg(sig,source='main'){
   const score=sig.type==='LONG'?sig.bullTotal:sig.bearTotal;
+  const symbol=sig.autoSymbol||S.coin.sym;
+  const price=sig.autoPrice||S.price;
+  const tf=sig.autoTf||S.tf;
   return [
     `${sig.type==='LONG'?'LONG':'SHORT'} ${source.toUpperCase()} SIGNAL`,
-    `${S.coin.sym} @ ${fP(S.price)}`,
+    `${symbol} @ ${fP(price)}`,
     `Score: ${score}/${sig.total||20} (${sig.strength})`,
-    `TF: ${S.tf} | ${new Date().toLocaleString('en-GB')}`
+    `TF: ${tf} | ${new Date().toLocaleString('en-GB')}`
   ].join('\n');
 }
+async function loadDiscordWebhookFromFile(){
+  try{
+    const r=await fetch('URLBot.txt',{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const url=(await r.text()).trim();
+    if(!url||!url.startsWith('https://discord.com/api/webhooks/'))throw new Error('Invalid webhook URL');
+    notifCfg.dc.webhook=url;notifCfg.dc.on=true;
+    const wh=document.getElementById('dc-webhook'),tog=document.getElementById('dc-toggle');
+    if(wh)wh.value=url;if(tog)tog.checked=true;
+    localStorage.setItem('bn_notif',JSON.stringify(notifCfg));
+    updateNotifStatuses();
+    const qs=document.getElementById('qa-status');if(qs)qs.textContent='Discord webhook loaded from URLBot.txt';
+  }catch(e){
+    const qs=document.getElementById('qa-status');if(qs)qs.textContent='URLBot.txt not loaded: '+e.message;
+  }
+}
 async function sendNotifCh(ch,msg){
-  if(ch==='line'){
-    if(!notifCfg.line.token||!notifCfg.line.userId)throw new Error('LINE token/user id missing');
-    const body={token:notifCfg.line.token,userId:notifCfg.line.userId,msg};
-    const url=notifCfg.line.worker||'https://api.line.me/v2/bot/message/push';
-    const opt=notifCfg.line.worker
-      ?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}
-      :{method:'POST',headers:{'Authorization':'Bearer '+notifCfg.line.token,'Content-Type':'application/json'},body:JSON.stringify({to:notifCfg.line.userId,messages:[{type:'text',text:msg}]})};
-    const r=await fetch(url,opt);if(!r.ok)throw new Error('LINE HTTP '+r.status);
-  }else if(ch==='tg'){
-    if(!notifCfg.tg.token||!notifCfg.tg.chatId)throw new Error('Telegram token/chat id missing');
-    const url=`https://api.telegram.org/bot${notifCfg.tg.token}/sendMessage`;
-    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:notifCfg.tg.chatId,text:msg})});
-    if(!r.ok)throw new Error('Telegram HTTP '+r.status);
-  }else if(ch==='wa'){
-    if(!notifCfg.wa.phone||!notifCfg.wa.phoneNumberId||!notifCfg.wa.token||!notifCfg.wa.worker)throw new Error('WhatsApp Cloud API fields missing');
-    const r=await fetch(notifCfg.wa.worker,{
+  if(ch==='dc'){
+    if(!notifCfg.dc.webhook)throw new Error('Discord webhook missing');
+    const r=await fetch(notifCfg.dc.webhook,{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({token:notifCfg.wa.token,version:notifCfg.wa.version||'v23.0',phoneNumberId:notifCfg.wa.phoneNumberId,to:notifCfg.wa.phone,msg})
+      body:JSON.stringify({
+        username:notifCfg.dc.name||'Binance Futures Alert',
+        content:'```text\n'+msg.slice(0,1800)+'\n```'
+      })
     });
-    if(!r.ok)throw new Error('WhatsApp HTTP '+r.status);
+    if(!r.ok)throw new Error('Discord HTTP '+r.status);
   }
 }
 async function sendAlertNotifications(sig,source='main'){
   if(source==='main'&&!notifCfg.sendMain)return;
   if(source==='15m'&&!notifCfg.send15m)return;
   if(source==='auto'&&!notifCfg.sendAuto)return;
+  if(notifCfg.dc.on===false)return;
   const score=sig.type==='LONG'?sig.bullTotal:sig.bearTotal;
   if(score<notifCfg.minScore)return;
   const msg=buildAlertMsg(sig,source);
-  for(const ch of ['line','tg','wa']){
+  for(const ch of ['dc']){
     if(!notifCfg[ch].on)continue;
     try{await sendNotifCh(ch,msg);setNotifStatus(ch,`${ch.toUpperCase()}: sent ${new Date().toLocaleTimeString('en-GB')}`,true);}
     catch(e){setNotifStatus(ch,`${ch.toUpperCase()}: ${e.message}`,false);}
@@ -1008,10 +935,74 @@ async function testNotifCh(ch){
     setNotifStatus(ch,`${ch.toUpperCase()}: test sent`,true);toast('Test sent to '+ch.toUpperCase());
   }catch(e){setNotifStatus(ch,`${ch.toUpperCase()}: ${e.message}`,false);toast(e.message,'err');}
 }
-function getLineUserId(){
-  toast('Copy User ID from LINE Developers > Basic settings. It starts with U.','ok');
+function setAlertScanStatus(msg,ok=false){
+  const el=document.getElementById('qa-status');if(!el)return;
+  el.textContent=msg;el.className='astatus '+(ok?'al':'');
 }
-
+function toggleAlertScan(on){
+  notifCfg.scanAll=on;alertScan.enabled=on;saveNotifCfg();
+  clearInterval(alertScan.timer);
+  if(on){
+    setAlertScanStatus('Alert scanner: scanning all coins / chains',true);
+    alertScan.timer=setInterval(()=>scanAlertMarket(false),60000);
+    setTimeout(()=>scanAlertMarket(false),1500);
+  }else setAlertScanStatus('Alert scanner: OFF');
+}
+function startAlertScanner(){
+  const on=notifCfg.scanAll!==false;
+  const el=document.getElementById('qa-toggle');if(el)el.checked=on;
+  toggleAlertScan(on);
+}
+async function scanAlertMarket(manual=false){
+  if((notifCfg.scanAll===false&&!manual)||alertScan.scanning)return;
+  const now=Date.now();
+  if(!manual&&now-alertScan.lastScan<55000)return;
+  alertScan.scanning=true;alertScan.lastScan=now;
+  setAlertScanStatus(`Scanning ${COINS.length} coins on ${S.tf}...`,true);
+  try{
+    const hits=[];
+    for(let i=0;i<COINS.length;i++){
+      const coin=COINS[i];
+      if(i%5===0)setAlertScanStatus(`Scanning ${i+1}/${COINS.length}: ${coin.label} (${coin.cat})`,true);
+      try{
+        const candles=await fetchAutoCandles(coin,S.tf);
+        const sig=detectSignal(candles);
+        const score=signalScore(sig);
+        if(sig.type!=='NEUTRAL'&&score>=notifCfg.minScore){
+          hits.push({coin,sig,score,price:candles[candles.length-1]?.c||0});
+        }
+      }catch(e){console.warn('alert scan',coin.sym,e.message);}
+    }
+    hits.sort((a,b)=>b.score-a.score);
+    const sendable=manual?hits:hits.filter(h=>{
+      const k=h.coin.sym+':'+h.sig.type;
+      if(now-(alertScan.lastSent[k]||0)<10*60*1000)return false;
+      alertScan.lastSent[k]=now;return true;
+    });
+    if(sendable.length&&notifCfg.dc.on!==false){
+      const lines=sendable.slice(0,10).map(h=>{
+        const score=`${h.score}/${h.sig.total||20}`;
+        return `${h.sig.type.padEnd(5)} ${h.coin.sym.padEnd(14)} ${fP(h.price).padEnd(12)} ${score.padEnd(6)} ${h.sig.strength||''} [${h.coin.cat}]`;
+      });
+      const msg=[
+        'DISCORD QUERY ALERT - ALL COINS / ALL CHAINS',
+        `TF: ${S.tf} | Min score: ${notifCfg.minScore}/20 | Found: ${hits.length} | Sent: ${sendable.length}`,
+        `Time: ${new Date().toLocaleString('en-GB')}`,
+        '',
+        ...lines
+      ].join('\n');
+      await sendNotifCh('dc',msg);
+      setNotifStatus('dc',`Discord: scan sent ${new Date().toLocaleTimeString('en-GB')}`,true);
+      setAlertScanStatus(`Scan sent: ${sendable.length}/${hits.length} matches`,true);
+    }else{
+      setAlertScanStatus(hits.length?`Scan found ${hits.length}, all already alerted recently`:`No match ≥${notifCfg.minScore}/20 on ${S.tf}`,false);
+    }
+  }catch(e){
+    setAlertScanStatus('Alert scan error: '+e.message,false);
+  }finally{
+    alertScan.scanning=false;
+  }
+}
 /* ════════════════════════════════
    SETUP / SETTINGS
 ════════════════════════════════ */
@@ -1120,7 +1111,7 @@ async function loadAccount(){
     pe.className='hdr-val '+(pnl>=0?'up':'dn');
     S.pos=(acc.positions||[]).filter(p=>parseFloat(p.positionAmt)!==0);
     document.getElementById('hdr-pos').textContent=S.pos.length;
-    renderPos();await loadOrders();setDot(true);
+    renderPos();await loadOrders();await loadHistory();setDot(true);
   }catch(e){
     document.getElementById('hdr-status').textContent='Error';
     toast('Account: '+e.message,'err');setDot(false);
@@ -1132,8 +1123,47 @@ async function loadOrders(){
     let algos=[];
     try{algos=(await api('GET','/fapi/v1/openAlgoOrders',{})).map(o=>({...o,_algo:true}));}
     catch(e){console.warn('openAlgoOrders',e.message);}
-    S.orders=[...normal,...algos];renderOrders();
+    S.orders=[...normal,...algos];renderOrders();runAll();
   }catch(e){}
+}
+async function loadHistory(){
+  const w=document.getElementById('hist-list');
+  if(w)w.innerHTML='<div class="no-data"><span class="spin"></span>Loading history...</div>';
+  try{
+    S.history=(await api('GET','/fapi/v1/income',{incomeType:'REALIZED_PNL',limit:80}))
+      .sort((a,b)=>(+b.time||0)-(+a.time||0));
+    renderHistory();
+  }catch(e){
+    if(w)w.innerHTML=`<div class="no-data">History unavailable<br><span style="color:var(--red)">${e.message}</span></div>`;
+  }
+}
+function renderHistory(){
+  const w=document.getElementById('hist-list');if(!w)return;
+  if(!S.history.length){w.innerHTML='<div class="no-data">No realized PnL history</div>';return;}
+  const total=S.history.reduce((s,h)=>s+(parseFloat(h.income)||0),0);
+  const wins=S.history.filter(h=>(parseFloat(h.income)||0)>=0).length;
+  const losses=S.history.length-wins;
+  const summary=`<div class="hist-summary">
+    <div class="hist-stat"><span>Total</span><b class="${total>=0?'up':'dn'}">${total>=0?'+':''}${total.toFixed(4)}</b></div>
+    <div class="hist-stat"><span>Win</span><b class="up">${wins}</b></div>
+    <div class="hist-stat"><span>Loss</span><b class="dn">${losses}</b></div>
+  </div>`;
+  w.innerHTML=summary+S.history.map(h=>{
+    const pnl=parseFloat(h.income)||0,win=pnl>=0,id=h.tradeId||h.tranId||'—';
+    return `<div class="hist-card ${win?'win':'loss'}">
+      <div class="hist-top">
+        <div>
+          <div class="hist-sym">${h.symbol||'Futures'}</div>
+          <div class="hist-time">${timeFmt(h.time)}</div>
+          <div class="hist-id">ID ${id}</div>
+        </div>
+        <div>
+          <div class="hist-pnl ${win?'up':'dn'}">${win?'+':''}${pnl.toFixed(4)} ${h.asset||'USDT'}</div>
+          <div class="hist-label">${win?'Profit':'Loss'}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
 }
 function renderPos(){
   const w=document.getElementById('pos-list');
@@ -1174,6 +1204,53 @@ function renderOrders(){
       <div style="font-size:12px;font-weight:500"><span class="${up?'up':'dn'}">${o.side}</span> ${qty||o.origQty}${trigger>0?' trigger '+fP(trigger,true):o.price>0?' @ '+fP(parseFloat(o.price),true):''}</div></div>
       <button class="close-btn close-btn-r" style="font-size:10px;padding:3px 8px" onclick="${o._algo?`cancelAlgoOrd(${o.algoId})`:`cancelOrd('${o.symbol}',${o.orderId})`}">Cancel</button>`;
     w.appendChild(d);
+  });
+}
+function posDir(p){
+  if(p.positionSide&&p.positionSide!=='BOTH')return p.positionSide;
+  const amt=parseFloat(p.positionAmt)||0;
+  return amt>=0?'LONG':'SHORT';
+}
+function orderTriggerPrice(o){
+  return parseFloat(o._algo?(o.triggerPrice||0):(o.stopPrice||0))||0;
+}
+function orderLimitPrice(o){
+  return parseFloat(o.price||o.origPrice||0)||0;
+}
+function orderTypeName(o){
+  return String(o._algo?(o.orderType||o.type):(o.origType||o.type)||'').toUpperCase();
+}
+function orderMatchesPosition(o,side){
+  if(o.positionSide&&o.positionSide!=='BOTH')return o.positionSide===side;
+  if(!o.closePosition&&!o.reduceOnly)return true;
+  return side==='LONG'?o.side==='SELL':o.side==='BUY';
+}
+function currentTradeLevels(){
+  const sym=S.coin.sym;
+  const levels=[];
+  const pos=(S.pos||[]).filter(p=>p.symbol===sym&&Math.abs(parseFloat(p.positionAmt)||0)>0);
+  pos.forEach(p=>{
+    const side=posDir(p),entry=parseFloat(p.entryPrice)||0;
+    if(entry>0)levels.push({kind:'ENTRY',price:entry,side,label:`LIVE ENTRY ${side}`,color:'#448AFF',solid:true});
+    (S.orders||[]).filter(o=>o.symbol===sym&&orderMatchesPosition(o,side)).forEach(o=>{
+      const type=orderTypeName(o),trigger=orderTriggerPrice(o);
+      if(trigger<=0)return;
+      if(type.includes('TAKE_PROFIT'))levels.push({kind:'TP',price:trigger,side,label:`LIVE TP ${side}`,color:'#26A69A'});
+      else if(type.includes('STOP'))levels.push({kind:'SL',price:trigger,side,label:`LIVE SL ${side}`,color:'#EF5350'});
+    });
+  });
+  if(!pos.length){
+    (S.orders||[]).filter(o=>o.symbol===sym).forEach(o=>{
+      const type=orderTypeName(o),limit=orderLimitPrice(o);
+      if((type==='LIMIT'||type.includes('LIMIT'))&&limit>0&&!o.closePosition&&!o.reduceOnly){
+        levels.push({kind:'PENDING',price:limit,side:o.side,label:`PENDING ${o.side}`,color:'#448AFF',solid:true});
+      }
+    });
+  }
+  const seen=new Set();
+  return levels.filter(l=>{
+    const key=[l.kind,l.side,priceFmt?priceFmt(l.price,sym):l.price].join(':');
+    if(seen.has(key))return false;seen.add(key);return true;
   });
 }
 async function closePos(sym,qty,side){
@@ -1488,7 +1565,7 @@ function renderSignal(sig){
     }
   }
 
-  checkAlarm(sig);checkAutoTrade(sig);
+  checkAlarm(sig);
 }
 
 function renderSigLog(){
@@ -1530,6 +1607,8 @@ function drawChart(){
   const bb=calcBB(closes,20,2);
   const bbV=bb.filter(v=>v);
   const allP=[...vis.map(c=>c.h),...vis.map(c=>c.l),...bbV.map(v=>v.upper),...bbV.map(v=>v.lower)];
+  const liveTradeLevels=currentTradeLevels();
+  liveTradeLevels.forEach(l=>l.price&&allP.push(l.price));
   if(predOv){
     if(predOv.predicted_range_high)allP.push(predOv.predicted_range_high);
     if(predOv.predicted_range_low)allP.push(predOv.predicted_range_low);
@@ -1681,6 +1760,35 @@ function drawChart(){
     ctx.fillStyle=`rgba(${pC},.8)`;ctx.font='bold 9px -apple-system';ctx.textAlign='left';ctx.fillText(pl,4,padTop+12);
   }
 
+  // ─── LIVE POSITION / ORDER LEVELS ───
+  if(liveTradeLevels.length){
+    const labels=[];
+    liveTradeLevels
+      .filter(l=>l.price>=minP&&l.price<=maxP)
+      .sort((a,b)=>pY(a.price)-pY(b.price))
+      .forEach(l=>{
+        const y=Math.round(pY(l.price))+.5;
+        ctx.strokeStyle=l.color;ctx.lineWidth=l.kind==='ENTRY'?1.7:1.35;
+        ctx.globalAlpha=l.kind==='ENTRY'?0.95:0.9;
+        ctx.setLineDash(l.solid?[]:[5,3]);
+        ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W-52,y);ctx.stroke();
+        ctx.setLineDash([]);ctx.globalAlpha=1;
+
+        let ly=y;
+        labels.forEach(prev=>{if(Math.abs(ly-prev)<14)ly=prev+14;});
+        ly=Math.max(padTop+9,Math.min(padTop+chartH-3,ly));
+        labels.push(ly);
+
+        const tag=`${l.label} ${fP(l.price,true)}`;
+        ctx.font='bold 8px -apple-system';
+        const tw=Math.min(ctx.measureText(tag).width,W-70);
+        ctx.fillStyle=l.color;ctx.globalAlpha=.92;
+        ctx.fillRect(3,ly-8,tw+8,13);
+        ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.textAlign='left';
+        ctx.fillText(tag,7,ly+2);
+      });
+  }
+
   // Live price tag
   if(S.price>0&&S.price>=minP&&S.price<=maxP){
     const y=Math.round(pY(S.price))+.5,up=S.price>=S.prevPrice;
@@ -1746,20 +1854,28 @@ window.setTF=function(tf,btn){
 ════════════════════════════════ */
 function buildWL(){
   const w=document.getElementById('wl-list');w.innerHTML='';
-  COINS.forEach(c=>{
-    const d=tData[c.id]||{};const up=(d.chg||0)>=0;
-    const el=document.createElement('div');
-    el.className='wl-item'+(c.id===S.coin.id?' sel':'');el.id='wli-'+c.id;el.onclick=()=>selectCoin(c);
-    el.innerHTML=`<div class="wl-dot" style="background:${c.color}"></div>
-      <div style="flex:1;min-width:0">
-        <div class="wl-sym">${c.label}</div>
-      </div>
-      <div class="wl-right">
-        <span class="wl-price ${up?'up':'dn'}" id="wlp-${c.id}">${d.price?fP(d.price,true):'—'}</span>
-        <span class="wl-chg ${up?'up':'dn'}" id="wlc-${c.id}">${d.chg!=null?(up?'+':'')+d.chg.toFixed(2)+'%':'—'}</span>
-      </div>
-      <div class="wl-sig" id="wls-${c.id}" style="background:var(--border)"></div>`;
-    w.appendChild(el);
+  CAT_ORDER.forEach(cat=>{
+    const coins=COINS.filter(c=>c.cat===cat);if(!coins.length)return;
+    const meta=CAT_META[cat]||[cat.toUpperCase(),''];
+    const h=document.createElement('div');h.className='wl-cat-head';
+    h.innerHTML=`${meta[0]} <span style="float:right;color:var(--text3);font-weight:600">${coins.length}</span>`;
+    w.appendChild(h);
+    coins.forEach(c=>{
+      const d=tData[c.id]||{};const up=(d.chg||0)>=0;
+      const el=document.createElement('div');
+      el.className='wl-item'+(c.id===S.coin.id?' sel':'');el.id='wli-'+c.id;el.onclick=()=>selectCoin(c);
+      el.innerHTML=`<div class="wl-dot" style="background:${c.color}"></div>
+        <div style="flex:1;min-width:0">
+          <div class="wl-sym">${c.label}</div>
+          <div class="wl-cat-chip">${meta[0]}</div>
+        </div>
+        <div class="wl-right">
+          <span class="wl-price ${up?'up':'dn'}" id="wlp-${c.id}">${d.price?fP(d.price,true):'—'}</span>
+          <span class="wl-chg ${up?'up':'dn'}" id="wlc-${c.id}">${d.chg!=null?(up?'+':'')+d.chg.toFixed(2)+'%':'—'}</span>
+        </div>
+        <div class="wl-sig" id="wls-${c.id}" style="background:var(--border)"></div>`;
+      w.appendChild(el);
+    });
   });
 }
 
@@ -2075,12 +2191,18 @@ function checkAlarm(sig){
 /* ════════════════════════════════
    AUTO TRADE
 ════════════════════════════════ */
+const AUTO_SCAN_MS=30000;
 function toggleAutoTrade(on){
-  if(on&&!confirm(`⚠️ AUTO TRADE — REAL MONEY\n\n${S.coin.label} · $${autoCfg.amount} USDT · ${S.lev}x · SL ${autoCfg.slPct}% · Min score ${autoCfg.threshold}/20 · Cooldown ${autoCfg.cooldown}s\n\nContinue?`)){document.getElementById('at-toggle').checked=false;return;}
+  if(on&&!confirm(`⚠️ AUTO TRADE SCANNER — REAL MONEY\n\nScans ALL watchlist coins on ${S.tf} · $${autoCfg.amount} USDT/trade · ${S.lev}x · SL ${autoCfg.slPct}% · Min score ${autoCfg.threshold}/20 · Cooldown ${autoCfg.cooldown}s\n\nIt does not depend on 15m monitor or the coin currently opened.\n\nContinue?`)){document.getElementById('at-toggle').checked=false;return;}
   autoCfg.enabled=on;
   document.getElementById('estop').style.display=on?'':'none';
   document.getElementById('at-badge').style.display=on?'':'none';
-  if(on){clearInterval(autoTimer);autoTimer=setInterval(updateAutoStatus,1000);}else clearInterval(autoTimer);
+  if(on){
+    clearInterval(autoTimer);
+    autoCfg.scanMsg='Starting scanner...';
+    autoTimer=setInterval(()=>{updateAutoStatus();autoScanMarket();},1000);
+    setTimeout(autoScanMarket,300);
+  }else{clearInterval(autoTimer);autoCfg.scanning=false;autoCfg.scanMsg='';}
   updateAutoStatus();
 }
 function updateAutoCfg(){autoCfg.amount=+document.getElementById('at-amt').value||3;autoCfg.threshold=+document.getElementById('at-thresh').value||10;autoCfg.slPct=+document.getElementById('at-sl').value||1;autoCfg.cooldown=+document.getElementById('at-cd').value||60;}
@@ -2088,20 +2210,37 @@ function updateAutoStatus(){
   const el=document.getElementById('at-status');
   if(!autoCfg.enabled){el.textContent='Auto trade: OFF';el.className='astatus';return;}
   const rem=Math.max(0,Math.ceil((autoCfg.lastTime+autoCfg.cooldown*1000-Date.now())/1000));
-  el.textContent=rem>0?`⏳ Cooldown ${rem}s`:`✅ Ready — watching ≥${autoCfg.threshold}/20 on ${S.coin.label}`;
+  if(autoCfg.scanning)el.textContent=autoCfg.scanMsg||'🔎 Scanning coins...';
+  else if(rem>0)el.textContent=`⏳ Cooldown ${rem}s after ${autoCfg.lastSymbol||autoCfg.lastType||'trade'}`;
+  else el.textContent=autoCfg.scanMsg?`${autoCfg.scanMsg} · next scan soon`:`✅ Scanner ready — all coins · ${S.tf} · ≥${autoCfg.threshold}/20`;
   el.className='astatus '+(rem>0?'':'al');
 }
-async function execAutoTrade(side,sig){
-  const sym=S.coin.sym,price=S.price;if(!price){toast('No live price','err');return;}
-  const notional=autoCfg.amount*S.lev;
-  const prec=S.coin.prec;const rawQty=notional/price;
-  const qty=qtyFmt(prec===0?Math.floor(rawQty):rawQty,sym);
+async function fetchAutoCandles(coin,tf){
+  const base=S.testnet?'https://testnet.binancefuture.com':'https://fapi.binance.com';
+  const r=await fetch(`${base}/fapi/v1/klines?symbol=${coin.sym}&interval=${tf}&limit=80`);
+  if(!r.ok)throw new Error(`${coin.sym} HTTP ${r.status}`);
+  const d=await r.json();if(!Array.isArray(d))throw new Error(`${coin.sym} bad data`);
+  return d.map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}));
+}
+function activeAutoSymbol(sym){
+  return (S.pos||[]).some(p=>p.symbol===sym&&parseFloat(p.positionAmt)!==0)||(S.orders||[]).some(o=>o.symbol===sym);
+}
+function signalScore(sig){
+  return sig.type==='LONG'?(sig.bullTotal||0):sig.type==='SHORT'?(sig.bearTotal||0):0;
+}
+async function execAutoTrade(side,sig,coin=S.coin,price=S.price){
+  const sym=coin.sym;if(!price){toast('No live price','err');return;}
+  const minPlan=minTradePlan(sym,price,S.lev);
+  const notional=Math.max(autoCfg.amount*S.lev,minPlan.notional);
+  const rawQty=notional/price;
+  const qty=qtyFmt(Math.max(minPlan.qty,roundQtyUp(rawQty,sym)),sym);
   if(!qty){toast('Qty=0 — increase amount','err');return;}
   const closeSide=side==='BUY'?'SELL':'BUY';
   const slP=side==='BUY'?price*(1-autoCfg.slPct/100):price*(1+autoCfg.slPct/100);
   const tpP=side==='BUY'?price+Math.abs(price-slP)*3:price-Math.abs(price-slP)*3;
-  const d2=dp(sym);autoCfg.lastTime=Date.now();autoCfg.lastType=side==='BUY'?'LONG':'SHORT';updateAutoStatus();
+  autoCfg.lastTime=Date.now();autoCfg.lastType=side==='BUY'?'LONG':'SHORT';autoCfg.lastSymbol=sym;updateAutoStatus();
   try{
+    try{await setLevAPI(sym,S.lev);}catch(e){}
     const params={symbol:sym,side,type:'MARKET',quantity:qty,newOrderRespType:'RESULT'};
     if(S.hedgeMode)params.positionSide=side==='BUY'?'LONG':'SHORT';
     await api('POST','/fapi/v1/order',params);
@@ -2109,17 +2248,52 @@ async function execAutoTrade(side,sig){
     const lbl=side==='BUY'?'LONG':'SHORT';
     toast(`🤖 Auto ${lbl}: ${qty} ${sym} · ${res.join(' · ')}`,'ok');
     if(alarmCfg.sound)playAlarm(lbl);
+    sig.autoSymbol=sym;sig.autoPrice=price;sig.autoTf=S.tf;
     sendAlertNotifications(sig,'auto');
-    sigLog[0]&&(sigLog[0].auto=true);renderSigLog();
+    sigLog.unshift({ts:Date.now(),time:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),coin:coin.label,type:lbl,score:signalScore(sig),strength:sig.strength,auto:true});
+    if(sigLog.length>12)sigLog.pop();renderSigLog();
     setTimeout(loadAccount,2000);
   }catch(e){toast('Auto error: '+e.message,'err');}
 }
 async function checkAutoTrade(sig){
-  if(!autoCfg.enabled||sig.type==='NEUTRAL')return;
-  const score=sig.type==='LONG'?sig.bullTotal:sig.bearTotal;if(score<autoCfg.threshold)return;
-  const now=Date.now();if(now-autoCfg.lastTime<autoCfg.cooldown*1000)return;
-  if(sig.type===autoCfg.lastType&&now-autoCfg.lastTime<120000)return;
-  await execAutoTrade(sig.type==='LONG'?'BUY':'SELL',sig);
+  return;
+}
+async function autoScanMarket(){
+  if(!autoCfg.enabled||autoCfg.scanning)return;
+  const now=Date.now();
+  if(now-autoCfg.lastTime<autoCfg.cooldown*1000)return;
+  if(now-autoCfg.lastScan<AUTO_SCAN_MS)return;
+  autoCfg.scanning=true;autoCfg.lastScan=now;autoCfg.scanMsg='🔎 Scanning watchlist...';updateAutoStatus();
+  try{
+    const hits=[];
+    for(let i=0;i<COINS.length;i++){
+      if(!autoCfg.enabled)break;
+      const coin=COINS[i];
+      if(activeAutoSymbol(coin.sym))continue;
+      autoCfg.scanMsg=`🔎 ${i+1}/${COINS.length} ${coin.label} ${S.tf}`;
+      if(i%4===0)updateAutoStatus();
+      try{
+        const candles=await fetchAutoCandles(coin,S.tf);
+        const sig=detectSignal(candles);
+        const score=signalScore(sig);
+        if(sig.type!=='NEUTRAL'&&score>=autoCfg.threshold){
+          hits.push({coin,sig,score,price:candles[candles.length-1]?.c||0});
+        }
+      }catch(e){console.warn('auto scan',coin.sym,e.message);}
+    }
+    hits.sort((a,b)=>b.score-a.score);
+    const hit=hits[0];
+    if(hit){
+      const side=hit.sig.type==='LONG'?'BUY':'SELL';
+      autoCfg.scanMsg=`✅ Found ${hit.coin.label} ${hit.sig.type} ${hit.score}/${hit.sig.total||20}`;
+      updateAutoStatus();
+      await execAutoTrade(side,hit.sig,hit.coin,hit.price);
+    }else{
+      autoCfg.scanMsg=`No match ≥${autoCfg.threshold}/20 · ${new Date().toLocaleTimeString('en-GB')}`;
+    }
+  }finally{
+    autoCfg.scanning=false;updateAutoStatus();
+  }
 }
 async function emergencyStop(){
   if(!confirm('🛑 Cancel ALL open orders for ALL coins?'))return;
@@ -2408,29 +2582,71 @@ function renderAnalysis(r,price){
   <!-- Key levels -->
   ${lvlHtml?`<div style="margin-bottom:.35rem"><div style="font-size:8px;font-weight:600;color:var(--text3);text-transform:uppercase;margin-bottom:.18rem">Key Levels (drawn on chart)</div>${lvlHtml}</div>`:''}
   <!-- Actions -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin-top:.3rem">
+    <button class="btn-blue" style="font-size:11px;padding:.38rem" onclick="applyPred(2,'LIMIT')">Limit TP2</button>
+    <button class="btn-blue" style="font-size:11px;padding:.38rem;background:${col};color:#fff" onclick="applyPred(2,'MARKET')">Market TP2</button>
+    <button class="btn-gray" style="font-size:11px;padding:.38rem" onclick="applyPred(1,'LIMIT')">Limit TP1</button>
+    <button class="btn-gray" style="font-size:11px;padding:.38rem;border:0.5px solid ${col};color:${col}" onclick="applyPred(1,'MARKET')">Market TP1</button>
+  </div>
+  ${isL||isS?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin-top:.3rem">
+    <button class="btn-gray" style="font-size:11px;padding:.38rem;border:0.5px solid var(--amber);color:var(--amber);background:rgba(255,167,38,.08)" onclick="applyCounterPred(1,'LIMIT')">Counter Limit</button>
+    <button class="btn-gray" style="font-size:11px;padding:.38rem;background:rgba(255,167,38,.18);color:var(--amber);border:0.5px solid rgba(255,167,38,.35)" onclick="applyCounterPred(1,'MARKET')">Counter Market</button>
+  </div>`:''}
   <div style="display:flex;gap:.3rem;margin-top:.3rem">
-    <button class="btn-blue" style="flex:1;font-size:11px;padding:.38rem" onclick="applyPred(2)">⚡ Apply TP2</button>
-    <button class="btn-gray" style="font-size:11px;padding:.38rem" onclick="applyPred(1)">TP1</button>
     <button onclick="analyzePrice()" style="font-size:11px;padding:.38rem .5rem;border:none;border-radius:4px;background:var(--bg5);color:var(--text2)">↻</button>
   </div>`;
 }
 
-window.applyPred=function(tpIdx){
+window.applyPred=function(tpIdx,mode='LIMIT'){
   if(!predOv)return;const r=predOv;
+  if(mode==='MARKET'&&!S.price){toast('No live market price','err');return;}
   if(r.prediction==='LONG')document.getElementById('dir-l').click();
   else if(r.prediction==='SHORT')document.getElementById('dir-s').click();
-  document.getElementById('ot-l').click();
+  document.getElementById(mode==='MARKET'?'ot-m':'ot-l').click();
   const entry=parseFloat(r.entry_limit)||S.price;
+  const orderPrice=mode==='MARKET'?S.price:entry;
   const sl=parseFloat(r.stop_loss)||0;
-  document.getElementById('t-lp').value=priceFmt(entry,S.coin.sym);
+  document.getElementById('t-lp').value=mode==='MARKET'?'':priceFmt(entry,S.coin.sym);
   document.getElementById('t-sl').value=sl?priceFmt(sl,S.coin.sym):'';
   const tp=r.targets?.[tpIdx-1];if(tp)document.getElementById('t-tp').value=priceFmt(tp.price,S.coin.sym);
-  const plan=minTradePlan(S.coin.sym,entry,S.lev);
+  const plan=minTradePlan(S.coin.sym,orderPrice,S.lev);
   const curAmt=parseFloat(document.getElementById('t-usdt').value)||0;
   const minAmt=plan.margin*1.03;
   if(!curAmt||curAmt<minAmt)document.getElementById('t-usdt').value=marginText(minAmt);
   calcQ();
-  toast(`⚡ Default ${S.coin.sym}: Entry ${fP(entry,true)} · Min $${marginText(minAmt)} · SL ${sl?fP(sl,true):'—'} · TP${tpIdx} ${tp?fP(tp.price,true):'—'}`,'ok');
+  toast(`⚡ ${mode} ${S.coin.sym}: ${mode==='MARKET'?'Now '+fP(S.price,true):'Entry '+fP(entry,true)} · Min $${marginText(minAmt)} · SL ${sl?fP(sl,true):'—'} · TP${tpIdx} ${tp?fP(tp.price,true):'—'}`,'ok');
+};
+
+window.applyCounterPred=function(tpIdx=1,mode='LIMIT'){
+  if(!predOv)return;const r=predOv;
+  if(r.prediction!=='LONG'&&r.prediction!=='SHORT'){toast('No directional prediction to counter','err');return;}
+  if(mode==='MARKET'&&!S.price){toast('No live market price','err');return;}
+  const counterSide=r.prediction==='LONG'?'SELL':'BUY';
+  const counterLabel=counterSide==='BUY'?'LONG':'SHORT';
+  document.getElementById(counterSide==='BUY'?'dir-l':'dir-s').click();
+  document.getElementById(mode==='MARKET'?'ot-m':'ot-l').click();
+
+  const entry=parseFloat(r.entry_limit)||S.price;
+  const orderPrice=mode==='MARKET'?S.price:entry;
+  const predSL=parseFloat(r.stop_loss)||0;
+  const predTP=parseFloat(r.targets?.[tpIdx-1]?.price)||0;
+  const baseRisk=Math.abs(entry-predSL)||Math.abs(predTP-entry)||calcATR(S.candles,14)||entry*.01;
+  const counterSL=predTP||(
+    counterSide==='BUY'?entry-baseRisk:entry+baseRisk
+  );
+  const counterTP=predSL||(
+    counterSide==='BUY'?entry+baseRisk:entry-baseRisk
+  );
+
+  document.getElementById('t-lp').value=mode==='MARKET'?'':priceFmt(entry,S.coin.sym);
+  document.getElementById('t-sl').value=priceFmt(counterSL,S.coin.sym);
+  document.getElementById('t-tp').value=priceFmt(counterTP,S.coin.sym);
+  const plan=minTradePlan(S.coin.sym,orderPrice,S.lev);
+  const curAmt=parseFloat(document.getElementById('t-usdt').value)||0;
+  const minAmt=plan.margin*1.03;
+  if(!curAmt||curAmt<minAmt)document.getElementById('t-usdt').value=marginText(minAmt);
+  calcQ();
+  toast(`↕ Counter ${mode} ${counterLabel}: ${mode==='MARKET'?'Now '+fP(S.price,true):'Entry '+fP(entry,true)} · SL ${fP(counterSL,true)} · TP ${fP(counterTP,true)}`,'ok');
 };
 
 /* ════════════════════════════════
@@ -2449,7 +2665,9 @@ function init(){
 const ro=new ResizeObserver(()=>{if(S.candles.length)runAll();});
 ro.observe(document.getElementById('chart-wrap'));
 
-loadNotifCfg();loadKeys();if(S.apiKey&&S.secretKey)init();
+loadNotifCfg();
+loadDiscordWebhookFromFile().finally(startAlertScanner);
+loadKeys();if(S.apiKey&&S.secretKey)init();
 </script>
 </body>
 </html>
